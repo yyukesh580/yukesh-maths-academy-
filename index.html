@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b68">
+<title>Yukesh Maths Academy</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--navy:#173b68;--blue:#2768ad;--bg:#f3f6fb;--ink:#182538;--muted:#65758a;--line:#dce4ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#173b68,#245b94);color:white;padding:22px 18px 25px}
+.wrap{max-width:850px;margin:auto}.brand{font-weight:800;font-size:1.2rem}.sub{color:#d5e5f8;font-size:.9rem;margin-top:4px}
+h1{font-size:1.45rem;margin:20px 0 5px}header p{margin:0;color:#dce9f8;font-size:.92rem}
+nav{display:flex;gap:8px;overflow:auto;padding:12px max(14px,calc((100% - 850px)/2));background:white;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap;border:0;border-radius:10px;padding:10px 14px;background:#edf2f8;color:#28415e;font-weight:650}
+nav button.active{background:var(--navy);color:white}
+main{max-width:850px;margin:18px auto;padding:0 14px 40px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px;box-shadow:0 3px 12px #203b5b0a}
+h2{font-size:1.08rem;margin:0 0 12px}.hint{font-size:.88rem;color:var(--muted);line-height:1.5}
+.drop{border:2px dashed #9aacc2;border-radius:13px;padding:20px;text-align:center;background:#f9fbfe}
+input[type=file]{max-width:100%;margin-top:10px}textarea{width:100%;min-height:105px;resize:vertical;border:1px solid #cbd6e4;border-radius:11px;padding:12px;font:inherit}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}button.primary{background:var(--blue);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:700}button.secondary{background:#edf2f8;color:#203b5b;border:1px solid #d8e1ed;border-radius:10px;padding:10px 13px;font-weight:650}
+button:disabled{opacity:.45}.status{font-size:.88rem;color:#315d86;margin-top:10px;white-space:pre-wrap}
+.answer{white-space:pre-wrap;line-height:1.65;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.saved-item{border-top:1px solid var(--line);padding:12px 0}.saved-item:first-child{border:0}.saved-q{font-weight:700}.saved-a{font-size:.9rem;color:var(--muted);white-space:pre-wrap;margin-top:5px}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">🎓 Yukesh Maths Academy</div>
+  <div class="sub">MA25C01 · M1 Applied Calculus</div>
+  <h1>Learn Maths step by step</h1>
+  <p>Upload your textbook, ask a question, and keep your revision notes.</p>
+</div></header>
+<nav id="tabs">
+  <button class="active" data-tab="ask">Ask a Question</button>
+  <button data-tab="book">My PDF Book</button>
+  <button data-tab="saved">Saved Q&amp;A</button>
+</nav>
+<main>
+<section id="ask" class="tab">
+ <div class="panel">
+  <h2>1. Type or speak your question</h2>
+  <textarea id="question" placeholder="Example: Find the critical values of f(x) = 2x³ − 3x² − 36x"></textarea>
+  <div class="actions">
+   <button class="secondary" id="voice">🎙️ Speak question</button>
+   <button class="primary" id="makePrompt">Prepare step-by-step answer</button>
+  </div>
+  <div class="hint" id="voiceStatus">Voice input needs a supported browser and microphone permission. English speech recognition is selected.</div>
+ </div>
+ <div class="panel">
+  <h2>2. Answer helper</h2>
+  <div class="hint">This prototype finds useful text in your uploaded PDF and prepares a clear prompt. For a mathematically reasoned AI solution, open the prepared prompt in ChatGPT. The website itself does not yet contain a private AI server.</div>
+  <div id="result" class="answer" hidden></div>
+  <div class="actions">
+   <button class="primary" id="openAI" disabled>Open ChatGPT with my question</button>
+   <button class="secondary" id="save" disabled>Save Q&amp;A</button>
+  </div>
+  <div class="status" id="askStatus"></div>
+ </div>
+</section>
+<section id="book" class="tab" hidden>
+ <div class="panel">
+  <h2>Upload your M1 textbook PDF</h2>
+  <div class="drop">📄 Choose your MA25C01 PDF<br><input id="pdfFile" type="file" accept="application/pdf"></div>
+  <div class="status" id="pdfStatus">No PDF uploaded yet.</div>
+  <div class="hint">PDF text is extracted in this browser tab to help find relevant sections. Scanned/image-only PDFs may not contain searchable text.</div>
+ </div>
+ <div class="panel"><h2>Book information</h2><div id="bookInfo" class="hint">After upload, the file name and extracted page count will appear here.</div></div>
+</section>
+<section id="saved" class="tab" hidden>
+ <div class="panel"><h2>Saved Questions &amp; Answers</h2><div class="hint">Saved items stay in this browser on this device. Clearing browser data may remove them.</div><div id="savedList"></div><div class="actions"><button class="secondary" id="clearSaved">Clear all saved items</button></div></div>
+</section>
+</main>
+<footer>Yukesh Maths Academy · Learning prototype · Check important answers against your textbook/teacher.</footer>
+<script>
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let pdfText=[], pdfName='', currentPrompt='', currentAnswer='';
+const $=id=>document.getElementById(id);
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('.tab').forEach(x=>x.hidden=x.id!==b.dataset.tab);
+ if(b.dataset.tab==='saved') renderSaved();
+}));
+$('pdfFile').addEventListener('change',async e=>{
+ const file=e.target.files[0]; if(!file)return;
+ if(file.type!=='application/pdf'){ $('pdfStatus').textContent='Please choose a PDF file.';return; }
+ $('pdfStatus').textContent='Reading PDF… please wait.';
+ try{
+  const data=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data}).promise;
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);const c=await p.getTextContent();pages.push({page:i,text:c.items.map(x=>x.str).join(' ')});}
+  pdfText=pages;pdfName=file.name;
+  $('pdfStatus').textContent=`Uploaded and read ${pdf.numPages} page(s).`;
+  $('bookInfo').textContent=`File: ${pdfName} · Pages: ${pdf.numPages} · Searchable text extracted: ${pages.reduce((n,p)=>n+p.text.length,0).toLocaleString()} characters.`;
+ }catch(err){$('pdfStatus').textContent='Could not read this PDF. Try another PDF or check whether it is password-protected.';console.error(err);}
+});
+function findRelevant(q){
+ if(!pdfText.length)return [];
+ const words=(q.toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(w=>!['find','what','show','with','from','that','this','the','and','for','how'].includes(w));
+ return pdfText.map(p=>{let s=p.text.toLowerCase(),score=words.reduce((n,w)=>n+(s.split(w).length-1),0);return {...p,score};}).filter(p=>p.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
+}
+$('makePrompt').addEventListener('click',()=>{
+ const q=$('question').value.trim();if(!q){$('askStatus').textContent='Please type or speak a question first.';return;}
+ const hits=findRelevant(q);
+ const context=hits.length?hits.map(h=>`PDF page ${h.page}: ${h.text.slice(0,2200)}`).join('\n\n'):'No matching searchable passage was found in the uploaded PDF.';
+ currentPrompt=`You are a careful Anna University MA25C01 Applied Calculus tutor. Solve the student's question accurately.\nQuestion: ${q}\n\nRelevant textbook extracts:\n${context}\n\nRequirements:\n1. Explain in simple English and Tanglish (Tamil written in English letters).\n2. Show the formula and every calculation step.\n3. Explain why each step is used.\n4. Clearly state the final answer and verify it where possible.\n5. If the textbook extract is insufficient, say so; do not invent a page reference or claim the answer is from the book.`;
+ currentAnswer=`Question: ${q}\n\nRelevant PDF passages:\n${hits.length?hits.map(h=>`Page ${h.page}: ${h.text.slice(0,900)}…`).join('\n\n'):'No matching passage found. You can still ask ChatGPT to solve the question using its maths knowledge.'}\n\nNext: tap “Open ChatGPT with my question” to request the full worked solution in English + Tanglish.`;
+ $('result').textContent=currentAnswer;$('result').hidden=false;$('openAI').disabled=false;$('save').disabled=false;
+ $('askStatus').textContent=hits.length?`Found related text on PDF page(s): ${hits.map(h=>h.page).join(', ')}.`:'No matching PDF text found. The AI prompt will still include your question.';
+});
+$('openAI').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(currentPrompt);$('askStatus').textContent='Prompt copied. ChatGPT is opening; paste the prompt into the chat.';window.open('https://chatgpt.com/','_blank','noopener');}
+ catch(e){$('askStatus').textContent='Clipboard permission was blocked. Copy the prompt from the answer box or allow clipboard access.';}
+});
+$('save').addEventListener('click',()=>{
+ const q=$('question').value.trim();if(!q||!currentPrompt)return;
+ const arr=JSON.parse(localStorage.getItem('yma_saved')||'[]');arr.unshift({q,a:currentAnswer,date:new Date().toLocaleString()});localStorage.setItem('yma_saved',JSON.stringify(arr.slice(0,100)));
+ $('askStatus').textContent='Question and PDF references saved on this device.';renderSaved();
+});
+function renderSaved(){
+ const arr=JSON.parse(localStorage.getItem('yma_saved')||'[]');$('savedList').innerHTML='';
+ if(!arr.length){$('savedList').textContent='No saved questions yet.';return;}
+ arr.forEach((x,i)=>{const d=document.createElement('div');d.className='saved-item';const q=document.createElement('div');q.className='saved-q';q.textContent=(i+1)+'. '+x.q;const a=document.createElement('div');a.className='saved-a';a.textContent=x.a;const date=document.createElement('div');date.className='hint';date.textContent=x.date;d.append(q,a,date);$('savedList').append(d);});
+}
+$('clearSaved').addEventListener('click',()=>{if(confirm('Delete all saved questions on this device?')){localStorage.removeItem('yma_saved');renderSaved();}});
+$('voice').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('voiceStatus').textContent='Voice recognition is not supported in this browser. You can type your question instead.';return;}
+ const r=new SR();r.lang='en-IN';r.interimResults=false;r.maxAlternatives=1;
+ $('voiceStatus').textContent='Listening… please speak your question.';
+ r.onresult=e=>{$('question').value=e.results[0][0].transcript;$('voiceStatus').textContent='Voice question captured. You can edit it before preparing the answer.';};
+ r.onerror=e=>$('voiceStatus').textContent='Microphone/voice error: '+e.error+'. Please allow microphone access or type your question.';
+ r.onend=()=>{};r.start();
+});
+renderSaved();
+</script>
+</body></html>
