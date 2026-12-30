@@ -102,14 +102,38 @@ function findRelevant(q){
  const words=(q.toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(w=>!['find','what','show','with','from','that','this','the','and','for','how'].includes(w));
  return pdfText.map(p=>{let s=p.text.toLowerCase(),score=words.reduce((n,w)=>n+(s.split(w).length-1),0);return {...p,score};}).filter(p=>p.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
 }
+
 $('makePrompt').addEventListener('click',()=>{
- const q=$('question').value.trim();if(!q){$('askStatus').textContent='Please type or speak a question first.';return;}
- const hits=findRelevant(q);
- const context=hits.length?hits.map(h=>`PDF page ${h.page}: ${h.text.slice(0,2200)}`).join('\n\n'):'No matching searchable passage was found in the uploaded PDF.';
- currentPrompt=`You are a careful Anna University MA25C01 Applied Calculus tutor. Solve the student's question accurately.\nQuestion: ${q}\n\nRelevant textbook extracts:\n${context}\n\nRequirements:\n1. Explain in simple English and Tanglish (Tamil written in English letters).\n2. Show the formula and every calculation step.\n3. Explain why each step is used.\n4. Clearly state the final answer and verify it where possible.\n5. If the textbook extract is insufficient, say so; do not invent a page reference or claim the answer is from the book.`;
- currentAnswer=`Question: ${q}\n\nRelevant PDF passages:\n${hits.length?hits.map(h=>`Page ${h.page}: ${h.text.slice(0,900)}…`).join('\n\n'):'No matching passage found. You can still ask ChatGPT to solve the question using its maths knowledge.'}\n\nNext: tap “Open ChatGPT with my question” to request the full worked solution in English + Tanglish.`;
- $('result').textContent=currentAnswer;$('result').hidden=false;$('openAI').disabled=false;$('save').disabled=false;
- $('askStatus').textContent=hits.length?`Found related text on PDF page(s): ${hits.map(h=>h.page).join(', ')}.`:'No matching PDF text found. The AI prompt will still include your question.';
+ const q=$('question').value.trim();
+
+ if(!q){
+   $('askStatus').textContent='Please type a question first.';
+   return;
+ }
+
+ currentPrompt=`Solve the following mathematics question accurately.
+
+Question: ${q}
+
+Requirements:
+1. Show the complete mathematical solution step by step.
+2. Write all necessary formulas.
+3. Show every substitution and calculation.
+4. Do not include English, Tamil or Thanglish explanations.
+5. Do not skip any calculation steps.
+6. Do not include unrelated PDF passages.
+7. Clearly display the final answer in a box.`;
+
+ currentAnswer=`Question: ${q}
+
+Your question is ready.
+Tap Open ChatGPT with my question to get the complete solution.`;
+
+ $('result').textContent=currentAnswer;
+ $('result').hidden=false;
+ $('openAI').disabled=false;
+ $('save').disabled=false;
+ $('askStatus').textContent='Question prepared successfully.';
 });
 $('openAI').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(currentPrompt);$('askStatus').textContent='Prompt copied. ChatGPT is opening; paste the prompt into the chat.';window.open('https://chatgpt.com/','_blank','noopener');}
